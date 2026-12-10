@@ -1,6 +1,7 @@
 import type { EChartsOption } from "echarts";
 import type React from "react";
 
+import { getTextColorForBackground } from "metabase/ui/colors";
 import { getColorsForValues } from "metabase/ui/colors/charts";
 import { formatNullable } from "metabase/utils/formatting";
 import { formatValue } from "metabase/value-formatting";
@@ -273,7 +274,7 @@ export function getFunnelChartOption(
             const dataPoint = data.find((d) => d.name === params.name);
             return dataPoint ? formatMetricValue(dataPoint.value) : "";
           },
-          color: renderingContext.getColor("text-white"),
+          fontFamily,
           fontSize: 14,
           fontWeight: "bold",
         },
@@ -284,6 +285,14 @@ export function getFunnelChartOption(
         silent: true,
         data: coloredData.map((d) => ({
           ...d,
+          // Values sit on the slice when they are not shown below the outside
+          // labels. Pick light text on dark slices so dark theme stays readable.
+          label: {
+            color: getTextColorForBackground(
+              d.itemStyle.color,
+              renderingContext.getColor,
+            ),
+          },
           itemStyle: {
             color: "transparent",
             borderColor: "transparent",

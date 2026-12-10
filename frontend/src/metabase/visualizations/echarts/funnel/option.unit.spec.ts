@@ -5,6 +5,8 @@ import {
   createMockSingleSeries,
 } from "metabase-types/api/mocks";
 
+import { getTextColorForBackground } from "metabase/ui/colors";
+
 import { type FunnelDataPoint, getFunnelChartOption } from "./option";
 
 const rawSeries = [
@@ -27,7 +29,19 @@ const rawSeries = [
 
 const renderingContext = {
   fontFamily: "Lato",
-  getColor: (name: string) => (name === "text-primary" ? "#111111" : "#222222"),
+  getColor: (name: string) => {
+    if (name === "text-primary") {
+      return "#111111";
+    }
+    if (
+      name.startsWith("#") ||
+      name.startsWith("hsl") ||
+      name.startsWith("rgb")
+    ) {
+      return name;
+    }
+    return "#222222";
+  },
 };
 
 function seriesData(option: ReturnType<typeof getFunnelChartOption>) {
@@ -95,6 +109,25 @@ describe("getFunnelChartOption", () => {
     ) {
       throw new Error("expected funnel data points");
     }
+    const seriesList = Array.isArray(series) ? series : [];
+    const valueSeries = seriesList[1];
+    const valueData =
+      valueSeries && "data" in valueSeries && Array.isArray(valueSeries.data)
+        ? valueSeries.data
+        : [];
+    const visitedValue = valueData[0];
+    expect(
+      visitedValue &&
+        typeof visitedValue === "object" &&
+        "label" in visitedValue &&
+        visitedValue.label &&
+        typeof visitedValue.label === "object" &&
+        "color" in visitedValue.label &&
+        visitedValue.label.color,
+    ).toBe(
+      getTextColorForBackground("#111111", renderingContext.getColor),
+    );
+
     expect("itemStyle" in visited && visited.itemStyle?.color).toBe("#111111");
     expect("itemStyle" in purchased && purchased.itemStyle?.color).not.toBe(
       "#111111",
